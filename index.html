@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MetaMask Balance Viewer</title>
+
+  <!-- Ethers.js v6 -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.10.0/dist/ethers.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .box {
+      background: #020617;
+      padding: 24px;
+      border-radius: 8px;
+      width: 420px;
+      text-align: center;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 15px;
+      font-weight: bold;
+      word-break: break-all;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>🔐 MetaMask Balance Viewer</h2>
+
+  <button id="connectBtn">Connect MetaMask</button>
+  <button id="balanceBtn" disabled>Show Balance</button>
+
+  <div id="status">Not connected</div>
+</div>
+
+<script>
+  let provider;
+  let signer;
+  let userAddress;
+
+  const statusEl = document.getElementById("status");
+  const connectBtn = document.getElementById("connectBtn");
+  const balanceBtn = document.getElementById("balanceBtn");
+
+  connectBtn.onclick = async () => {
+    if (!window.ethereum) {
+      statusEl.innerText = "❌ MetaMask not detected";
+      return;
+    }
+
+    try {
+      const accounts = await window.ethereum.request({
+        method: "eth_requestAccounts"
+      });
+
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      userAddress = accounts[0];
+
+      const network = await provider.getNetwork();
+
+      statusEl.innerText =
+        "✅ Connected\n" +
+        "Address:\n" + userAddress + "\n\n" +
+        "Chain ID: " + network.chainId;
+
+      balanceBtn.disabled = false;
+
+    } catch (err) {
+      console.error(err);
+      statusEl.innerText = "❌ Connection failed or rejected";
+    }
+  };
+
+  balanceBtn.onclick = async () => {
+    if (!provider || !userAddress) {
+      statusEl.innerText = "⚠️ Connect wallet first";
+      return;
+    }
+
+    try {
+      const balanceWei = await provider.getBalance(userAddress);
+      const balanceEth = ethers.formatEther(balanceWei);
+
+      statusEl.innerText +=
+        "\n\n💰 Balance:\n" + balanceEth + " ETH";
+
+    } catch (err) {
+      console.error(err);
+      statusEl.innerText = "❌ Failed to fetch balance";
+    }
+  };
+</script>
+
+</body>
+</html>
